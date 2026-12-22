@@ -1,0 +1,51 @@
+name: Sync Letterboxd watched
+
+on:
+  schedule:
+    - cron: "30 */12 * * *"      # cada 12 horas (UTC), media hora después de la watchlist
+  workflow_dispatch:             # ejecución manual desde la pestaña Actions (haz una la primera vez)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-watched
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300          # la primera vez abre la ficha de cada película vista
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Sync watched films
+        env:
+          LETTERBOXD_USER: ${{ secrets.LETTERBOXD_USER }}
+        run: python sync_watched.py
+
+      - name: Commit and push if watched.json changed
+        run: |
+          if [ -z "$(git status --porcelain -- watched.json)" ]; then
+            echo "watched.json sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add watched.json
+          git commit -m "chore: sync Letterboxd watched"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1
