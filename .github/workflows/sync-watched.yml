@@ -27,7 +27,7 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt curl_cffi      # curl_cffi: pide las páginas como un navegador real
 
       - name: Sync watched films
         env:
