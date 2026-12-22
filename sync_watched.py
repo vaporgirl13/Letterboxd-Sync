@@ -72,8 +72,12 @@ def fetch(session, url):
     """La página como la pide sync.py; si Letterboxd bloquea, la misma página como la pediría un navegador (curl_cffi)."""
     try:
         return base.letterboxd_get(session, url)
+    except base.NotFound:
+        raise
     except base.Blocked:
-        NOTES.append(f"requests (sync.letterboxd_get): bloqueada {url}")
+        NOTES.append(f"requests (sync.letterboxd_get): HTTP 403 en {url}")
+    except Exception as e:      # p. ej. HTTP 503 de Cloudflare tras los reintentos de sync.get: tampoco es un fallo "normal"
+        NOTES.append(f"requests (sync.letterboxd_get): {e}")
     if cffi is None:
         NOTES.append("curl_cffi no está instalado: añade `pip install curl_cffi` al workflow")
         raise _blocked(url)
